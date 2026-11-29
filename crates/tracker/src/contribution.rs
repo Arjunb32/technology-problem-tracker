@@ -249,11 +249,15 @@ impl Engine {
                 if let Ok(p) = self.profile(&self.actor) {
                     return Ok(Some(p.clone()));
                 }
+                let mut units = 0;
                 let name = d
                     .text("displayName")
-                    .trim()
+                    .trim_matches(js_whitespace)
                     .chars()
-                    .take(80)
+                    .take_while(|c| {
+                        units += c.len_utf16();
+                        units <= 80
+                    })
                     .collect::<String>();
                 let username = format!(
                     "member_{}",

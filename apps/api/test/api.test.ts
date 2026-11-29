@@ -62,6 +62,39 @@ async function fixture(t: test.TestContext) {
   }
   return { store, service, app, request, file };
 }
+test('local feed keeps JavaScript whitespace rules for search queries', async (t) => {
+  const { request } = await fixture(t);
+  for (const [separator, expected] of [
+    [' ', ['demo-wifi']],
+    ['\uFEFF', ['demo-wifi']],
+    ['\u0085', []],
+  ] as const) {
+    const params = new URLSearchParams({ q: 'Wi-Fi' + separator + 'disconnects' });
+    const result = await request('GET', '/problems?' + params);
+    assert.equal(result.status, 200);
+    assert.deepEqual(
+      (result.body.items as Problem[]).map((problem) => problem.id),
+      expected,
+    );
+  }
+});
+test('new profile names honor JavaScript whitespace and the UTF-16 length limit', async (t) => {
+  const { service } = await fixture(t);
+  const cases = [
+    ['\uFEFFDana\uFEFF', 'Dana'],
+    ['\u0085Dana\u0085', '\u0085Dana\u0085'],
+    ['\uFEFFA\uFEFF', 'Community member'],
+    ['😀'.repeat(41), '😀'.repeat(40)],
+    ['x'.repeat(79) + '😀', 'x'.repeat(79)],
+  ] as const;
+  for (const [index, [name, expected]] of cases.entries()) {
+    const profile = await service.ensureProfile(
+      `1000000${index}-0000-4000-8000-000000000001`,
+      name,
+    );
+    assert.equal(profile.displayName, expected);
+  }
+});
 test('complete report, confirm, investigate, independently test, verify, and resolve journey', async (t) => {
   const { request } = await fixture(t);
   const created = await request('POST', '/problems', problemInput, 'demo-alex');

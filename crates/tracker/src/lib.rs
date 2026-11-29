@@ -13,6 +13,11 @@ use wasm_bindgen::prelude::*;
 type Row = Value;
 type Result<T> = std::result::Result<T, Failure>;
 
+// ECMAScript treats the byte-order mark as whitespace and excludes NEXT LINE.
+fn js_whitespace(c: char) -> bool {
+    c == '\u{feff}' || (c.is_whitespace() && c != '\u{85}')
+}
+
 #[derive(Debug, Serialize)]
 pub struct Failure {
     pub status: u16,

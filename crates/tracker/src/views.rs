@@ -191,7 +191,10 @@ impl Engine {
     fn feed(&self, d: &Row) -> Result<Row> {
         let sort = d.text("sort");
         let q = d.text("q").to_lowercase();
-        let terms = q.split_whitespace().collect::<Vec<_>>();
+        let terms = q
+            .split(js_whitespace)
+            .filter(|s| !s.is_empty())
+            .collect::<Vec<_>>();
         let mut items = Vec::new();
         for p in &self.state.problems {
             if p.flag("hidden")
